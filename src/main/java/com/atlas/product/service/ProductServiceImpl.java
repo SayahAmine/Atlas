@@ -12,6 +12,8 @@ import com.atlas.product.repository.ProductRepository;
 import com.atlas.product.service.IProductService;
 import com.atlas.supplier.domaine.Supplier;
 import com.atlas.supplier.repository.SupplierRepository;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -56,6 +58,14 @@ public class ProductServiceImpl implements IProductService {
 //    @PreAuthorize("hasAnyRole('SUPER_ADMIN','ADMIN','INVENTORY_MANAGER','CASHIER','GUEST')")
     public List<Product> findAll(){
         return productRepository.findAll();
+    }
+
+    @Override
+    public Page<Product> findPage(String search, Pageable pageable){
+        if (search == null || search.isBlank()) {
+            return productRepository.findAll(pageable);
+        }
+        return productRepository.searchProducts(search.trim(), pageable);
     }
 
     ///CREATE METHOD - only roles that manage inventory can write
