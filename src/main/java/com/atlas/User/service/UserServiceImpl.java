@@ -1,5 +1,6 @@
 package com.atlas.User.service;
 
+import com.atlas.common.exception.ForbiddenActionException;
 import lombok.RequiredArgsConstructor;
 import com.atlas.User.domain.Role;
 import com.atlas.User.domain.User;
@@ -74,10 +75,31 @@ public class UserServiceImpl implements IUserService {
         return UserMapper.toResponse(saved);
     }
 
+    //TODO BUG TO fix : super admin can change it's role!
     @Override
     @Transactional
     public UserResponse setRole(UUID id, Role role) {
+        if (role == null) {
+            throw new IllegalArgumentException("Role must not be null");
+        }
+
         User user = findByIdInternal(id);
+
+        // Block demoting/changing an existing SUPER_ADMIN
+        if (user.getRole() == Role.SUPER_ADMIN || role == Role.ADMIN) {
+            throw new ForbiddenActionException("Cannot change role of a SUPER_ADMIN user");
+        }
+
+        // block promoting anyone to SUPER_ADMIN via this endpoint
+        if (role == Role.SUPER_ADMIN)  {
+            throw new ForbiddenActionException("Cannot assign SUPER_ADMIN role");
+        }
+
+        // no-op if the role is unchanged
+        if (user.getRole() == role) {
+            return UserMapper.toResponse(user);
+        }
+
         user.setRole(role);
         User saved = save(user);
         return UserMapper.toResponse(saved);
